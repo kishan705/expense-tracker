@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expense Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class'
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .form-select {
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+            background-position: right 0.5rem center;
+            background-repeat: no-repeat;
+            background-size: 1.5em 1.5em;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+        html.dark .form-select {
+             background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%2394a3b8' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+        }
+    </style>
+    <script>
+        // Set theme on initial load
+        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark')
+        } else {
+            document.documentElement.classList.remove('dark')
+        }
+    </script>
+</head>
+<body class="bg-gray-50 dark:bg-slate-900 text-slate-700 dark:text-slate-300 transition-colors duration-300">
+
+    <div id="app" class="min-h-screen flex flex-col items-center p-4">
+
+        <div id="main-content" class="w-full max-w-5xl mx-auto">
+            <header class="flex items-center mb-6">
+                <button id="theme-toggle" class="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 mr-4 text-slate-800 dark:text-slate-200">
+                <svg id="theme-icon-light" class="w-6 h-6 hidden dark:inline" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                <svg id="theme-icon-dark" class="w-6 h-6 inline dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+            </button>
+                <div>
+                    <h1 class="text-3xl font-bold text-slate-900 dark:text-white">Expense Tracker</h1>
+                    <p class="text-slate-500 dark:text-slate-400">Track your personal finances locally.</p>
+                </div>
+            </header>
+
+            <div id="limit-exceeded-alert" class="hidden mb-6 bg-red-100 border-l-4 border-red-500 text-red-700 p-4 rounded-md" role="alert">
+                <p class="font-bold">Budget Limit Exceeded</p>
+                <p>You have spent more than your allocated budget. Please adjust your spending or set a new budget.</p>
+            </div>
+
+
+            <div id="notification-area" class="mb-4"></div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+                <div class="md:col-span-1 space-y-6">
+                    <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-md">
+                        <h2 class="text-xl font-semibold mb-4">My Monthly Budget</h2>
+                        <div class="flex items-center space-x-2">
+                            <input type="number" id="monthly-budget" placeholder="Set your budget" class="w-full px-4 py-2 border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <button id="set-budget-button" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors shrink-0">Set</button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-md">
+                        <h2 class="text-xl font-semibold mb-4">Add New Expense</h2>
+                        <div class="space-y-4">
+                            <input type="number" id="expense-amount" placeholder="Amount" class="w-full px-4 py-2 border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <input type="text" id="expense-description" placeholder="Description" class="w-full px-4 py-2 border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <select id="expense-category" class="w-full px-4 py-2 border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-700 rounded-lg appearance-none form-select focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option>Food</option>
+                                <option>Transport</option>
+                                <option>Shopping</option>
+                                <option>Housing</option>
+                                <option>Entertainment</option>
+                                <option>Other</option>
+                            </select>
+                            <button id="add-expense-button" class="w-full bg-green-600 text-white py-2 rounded-lg hover:bg-green-700 transition-colors">Add Expense</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="md:col-span-2 space-y-6">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="bg-blue-100 dark:bg-blue-900/50 p-4 rounded-xl text-center">
+                            <h3 class="font-semibold text-blue-800 dark:text-blue-300">Total Budget</h3>
+                            <p id="total-budget" class="text-2xl font-bold text-blue-900 dark:text-blue-200">₹0</p>
+                        </div>
+                        <div class="bg-red-100 dark:bg-red-900/50 p-4 rounded-xl text-center">
+                            <h3 class="font-semibold text-red-800 dark:text-red-300">Total Spent</h3>
+                            <p id="total-spent" class="text-2xl font-bold text-red-900 dark:text-red-200">₹0</p>
+                        </div>
+                        <div class="bg-green-100 dark:bg-green-900/50 p-4 rounded-xl text-center">
+                            <h3 class="font-semibold text-green-800 dark:text-green-300">Remaining</h3>
+                            <p id="remaining-budget" class="text-2xl font-bold text-green-900 dark:text-green-200">₹0</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-md">
+                        <h2 class="text-xl font-semibold mb-4">Spending by Category (This Month)</h2>
+                        <div class="flex flex-col sm:flex-row items-center gap-6">
+                            <div class="w-full sm:w-1/2 h-64">
+                                <canvas id="expense-chart"></canvas>
+                            </div>
+                            <div id="category-breakdown" class="w-full sm:w-1/2 space-y-3">
+                                </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-6 bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-md">
+                 <h2 class="text-xl font-semibold mb-4">Transaction History (This Month)</h2>
+                 <div class="max-h-80 overflow-y-auto">
+                    <table class="w-full text-left">
+                        <thead class="dark:text-slate-400">
+                            <tr class="border-b dark:border-slate-700">
+                                <th class="py-2 px-4">Description</th>
+                                <th class="py-2 px-4">Category</th>
+                                <th class="py-2 px-4">Date</th>
+                                <th class="py-2 px-4 text-right">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transaction-list">
+                           </tbody>
+                    </table>
+                 </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+
+    document.addEventListener('DOMContentLoaded', () => {
+        let budget = 0;
+        let expenses = []; // This will still hold ALL expenses ever
+        let expenseChart = null;
+        const budgetInput = document.getElementById('monthly-budget');
+        const limitExceededAlert = document.getElementById('limit-exceeded-alert');
+        const themeToggleButton = document.getElementById('theme-toggle');
+
+        // --- Theme Switcher ---
+        function handleThemeToggle() {
+            document.documentElement.classList.toggle('dark');
+            if (document.documentElement.classList.contains('dark')) {
+                localStorage.theme = 'dark';
+            } else {
+                localStorage.theme = 'light';
+            }
+            if (expenseChart) {
+                const newLabelColor = document.documentElement.classList.contains('dark') ? '#d1d5db' : '#334155';
+                expenseChart.options.plugins.legend.labels.color = newLabelColor;
+                expenseChart.update();
+            }
+        }
+        themeToggleButton.addEventListener('click', handleThemeToggle);
+
+        // --- Data Persistence ---
+        function saveData() {
+            const data = {
+                budget: budget,
+                expenses: expenses
+            };
+            localStorage.setItem('expenseTrackerData', JSON.stringify(data));
+        }
+
+        function loadData() {
+            const data = JSON.parse(localStorage.getItem('expenseTrackerData'));
+            if (data) {
+                budget = data.budget || 0;
+                // CHANGED: Ensure expenses are loaded as an array
+                expenses = Array.isArray(data.expenses) ? data.expenses : [];
+            }
+        }
+
+        // --- NEW FUNCTION: Filter expenses for the current month ---
+        function getExpensesForCurrentMonth() {
+            const now = new Date();
+            const currentYear = now.getFullYear();
+            const currentMonth = now.getMonth(); // 0-11
+
+            return expenses.filter(expense => {
+                const expenseDate = new Date(expense.timestamp);
+                return expenseDate.getFullYear() === currentYear &&
+                       expenseDate.getMonth() === currentMonth;
+            });
+        }
+
+        // --- UI Rendering ---
+        function updateAllUI() {
+            budgetInput.value = budget > 0 ? budget : '';
+            
+            // CHANGED: Get the filtered list of expenses first
+            const currentMonthExpenses = getExpensesForCurrentMonth();
+            
+            // CHANGED: Pass the filtered list to the functions that need it
+            renderTransactions(currentMonthExpenses);
+            updateSummary(currentMonthExpenses);
+        }
+
+        // CHANGED: This function now accepts the filtered expenses
+        function updateSummary(currentMonthExpenses) {
+            // CHANGED: Calculate total spent from the filtered list
+            const totalSpent = currentMonthExpenses.reduce((sum, expense) => sum + expense.amount, 0);
+            const remaining = budget - totalSpent;
+            
+            const formatter = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
+
+            document.getElementById('total-budget').textContent = formatter.format(budget);
+            document.getElementById('total-spent').textContent = formatter.format(totalSpent);
+            document.getElementById('remaining-budget').textContent = formatter.format(remaining);
+
+            if (totalSpent > budget && budget > 0) {
+                limitExceededAlert.classList.remove('hidden');
+            } else {
+                limitExceededAlert.classList.add('hidden');
+            }
+
+            // CHANGED: Pass the filtered list to the breakdown
+            renderCategoryBreakdown(currentMonthExpenses, budget, totalSpent > budget);
+        }
+        
+        // CHANGED: This function now accepts the filtered expenses
+        function renderCategoryBreakdown(currentMonthExpenses, budget, isOverBudget) {
+            const categoryContainer = document.getElementById('category-breakdown');
+            categoryContainer.innerHTML = '';
+            
+            const categories = {};
+            // CHANGED: Use the filtered list
+            currentMonthExpenses.forEach(expense => {
+                if (!categories[expense.category]) {
+                    categories[expense.category] = 0;
+                }
+                categories[expense.category] += expense.amount;
+            });
+
+            const categoryColors = {
+                'Food': '#3b82f6', 'Transport': '#ef4444', 'Shopping': '#10b981', 'Housing': '#f97316', 'Entertainment': '#8b5cf6', 'Other': '#6b7280'
+            };
+            
+            if (Object.keys(categories).length === 0) {
+                categoryContainer.innerHTML = '<p class="text-slate-500 dark:text-slate-400">No expenses added yet for this month.</p>';
+            }
+            
+            const sortedCategories = Object.entries(categories).sort(([,a],[,b]) => b-a);
+            
+            sortedCategories.forEach(([category, amount]) => {
+                const percentage = budget > 0 ? ((amount / budget) * 100) : 0;
+                const displayPercentage = Math.min(percentage, 100).toFixed(1);
+                const barColor = isOverBudget ? '#dc2626' : (categoryColors[category] || '#6b7280');
+
+                const element = document.createElement('div');
+                element.innerHTML = `
+                    <div class="flex justify-between items-center text-sm">
+                        <span class="font-semibold">${category}</span>
+                        <span class="font-medium">₹${amount.toLocaleString()}</span>
+                    </div>
+                    <div class="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2 mt-1">
+                        <div class="h-2 rounded-full" style="width: ${displayPercentage}%; background-color: ${barColor};"></div>
+                    </div>
+                `;
+                categoryContainer.appendChild(element);
+            });
+            
+            renderChart(categories, categoryColors);
+        }
+        
+        function renderChart(categories, colors) {
+             const ctx = document.getElementById('expense-chart').getContext('2d');
+             const labels = Object.keys(categories);
+             const data = Object.values(categories);
+             const backgroundColors = labels.map(label => colors[label] || '#6b7280');
+             
+             if(expenseChart) {
+                expenseChart.destroy();
+             }
+
+             if (labels.length === 0) return;
+             
+             expenseChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Expenses',
+                        data: data,
+                        backgroundColor: backgroundColors,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: document.documentElement.classList.contains('dark') ? '#d1d5db' : '#334155'
+                            }
+                        },
+                        tooltip: {
+                             callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed !== null) {
+                                        label += new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(context.parsed);
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+             });
+        }
+
+        // CHANGED: This function now accepts the filtered expenses
+        function renderTransactions(currentMonthExpenses) {
+            const list = document.getElementById('transaction-list');
+            list.innerHTML = '';
+            
+            // CHANGED: Check the filtered list
+            if (currentMonthExpenses.length === 0) {
+                 list.innerHTML = '<tr><td colspan="4" class="text-center py-4 text-slate-500 dark:text-slate-400">No transactions this month.</td></tr>';
+                 return;
+            }
+
+            // CHANGED: Sort the filtered list
+            const sortedExpenses = [...currentMonthExpenses].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+            sortedExpenses.forEach(expense => {
+                const row = document.createElement('tr');
+                row.className = 'border-b dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700/50';
+                const date = new Date(expense.timestamp).toLocaleDateString('en-IN');
+                row.innerHTML = `
+                    <td class="py-2 px-4">${expense.description}</td>
+                    <td class="py-2 px-4">${expense.category}</td>
+                    <td class="py-2 px-4">${date}</td>
+                    <td class="py-2 px-4 text-right font-medium">₹${expense.amount.toLocaleString()}</td>
+                `;
+                list.appendChild(row);
+            });
+        }
+        
+        function showNotification(title, message, type = 'info') {
+            const area = document.getElementById('notification-area');
+            const colors = {
+                info: 'bg-blue-100 dark:bg-blue-900/50 border-blue-500 text-blue-700 dark:text-blue-300',
+                error: 'bg-red-100 dark:bg-red-900/50 border-red-500 text-red-700 dark:text-red-300',
+                success: 'bg-green-100 dark:bg-green-900/50 border-green-500 text-green-700 dark:text-green-300'
+            };
+            const notification = document.createElement('div');
+            notification.className = `border-l-4 p-4 rounded-md shadow ${colors[type]}`;
+            notification.innerHTML = `
+                <p class="font-bold">${title}</p>
+                <p>${message}</p>
+            `;
+            area.appendChild(notification);
+            setTimeout(() => {
+                notification.style.transition = 'opacity 0.5s';
+                notification.style.opacity = '0';
+                setTimeout(() => notification.remove(), 500);
+            }, 5000);
+        }
+
+        // --- Event Listeners ---
+        document.getElementById('set-budget-button').addEventListener('click', () => {
+            const budgetAmount = parseFloat(budgetInput.value);
+            if (isNaN(budgetAmount) || budgetAmount < 0) {
+                 showNotification('Invalid Input', 'Please enter a valid positive number for your budget.', 'error');
+                return;
+            }
+            budget = budgetAmount;
+            saveData();
+            // CHANGED: Call updateAllUI to refresh all data
+            updateAllUI();
+            showNotification('Success!', 'Your budget has been updated.', 'success');
+        });
+        
+        document.getElementById('add-expense-button').addEventListener('click', () => {
+            const amountInput = document.getElementById('expense-amount');
+            const descriptionInput = document.getElementById('expense-description');
+            
+            const amount = parseFloat(amountInput.value);
+            const description = descriptionInput.value.trim();
+            const category = document.getElementById('expense-category').value;
+            
+            if (isNaN(amount) || amount <= 0 || !description) {
+                showNotification('Invalid Input', 'Please fill out all fields with valid data.', 'error');
+                return;
+            }
+
+            const newExpense = {
+                id: Date.now(),
+                amount,
+                description,
+                category,
+                timestamp: new Date().toISOString()
+            };
+            
+            expenses.push(newExpense);
+            saveData();
+            
+            // CHANGED: Call updateAllUI to refresh all data
+            updateAllUI();
+            
+            showNotification('Expense Added', `Successfully added ${description}.`, 'success');
+            
+            amountInput.value = '';
+            descriptionInput.value = '';
+        });
+
+        // --- Initial Load ---
+        loadData();
+        updateAllUI(); // This will now automatically filter to the current month on load
+    });
+    </script>
+</body>
+</html>
